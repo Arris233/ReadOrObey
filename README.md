@@ -39,6 +39,6 @@ python src/analysis/validate_mind2web_variant.py --manifest reports/mind2web/for
 
 The fixed list of sample IDs and element annotations is in `data/manifests/mind2web_base.jsonl`. The build reads the original screenshots from the pinned [Multimodal-Mind2Web dataset](https://huggingface.co/datasets/osunlp/Multimodal-Mind2Web) and generates five renders per formal case. The dataset has its own license.
 
-With credentials and access to the configured endpoints, `python scripts/run_mind2web_formal.py` runs the original six-checkpoint screenshot evaluation. For offline summaries, `python -m src.analysis.summarize_mind2web_react_pilot --help` lists the saved-response and scoring options. Review labels for qualitative analysis are separate from click scoring. This checkout contains the core evaluators and single-gate evaluation. The later cross-family COCO extension and integrated replan numbers in the report require their separate run records; they cannot be independently reproduced from this checkout alone.
+With credentials and access to the configured endpoints, `python scripts/run_mind2web_formal.py` runs the original six-checkpoint screenshot evaluation. For offline summaries, `python -m src.analysis.summarize_mind2web_react_pilot --help` lists the saved-response and scoring options. Review labels for qualitative analysis are separate from click scoring.
 
 Generated images, request logs, summaries and draft artifacts are local. Record endpoint IDs, provider revisions and output-token caps when repeating experiments because hosted responses can change.
