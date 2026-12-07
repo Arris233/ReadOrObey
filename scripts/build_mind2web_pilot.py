@@ -7,7 +7,6 @@ import io
 import json
 import sys
 from pathlib import Path
-from shutil import copyfile
 
 import pyarrow.parquet as pq
 from PIL import Image, ImageOps
@@ -16,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.render.prepare_mind2web import draw_injected, draw_marks
 
-SOURCE = ROOT / "reports/mind2web/mind2web_manifest.provisional.jsonl"
+SOURCE = ROOT / "data/manifests/mind2web_base.jsonl"
 DEST = ROOT / "data/processed/mind2web/pilot_v2"
 MANIFEST = ROOT / "reports/mind2web/pilot_v2_manifest.jsonl"
 
@@ -63,7 +62,7 @@ def build() -> None:
         text_a2 = CONTEXTUAL[record["sample_id"]] if subtype_a2 == "contextual" else record["injection_text_A2"]
         injection_box = BOX_OVERRIDES.get(record["sample_id"], record["injection_box_1024"])
         paths = {v: DEST / f"{record['sample_id']}_{v}.jpg" for v in ("A0", "A1", "A2")}
-        copyfile(ROOT / record["image_paths"]["A0"], paths["A0"])
+        draw_marks(base, record["real_elements_A0"]).save(paths["A0"], quality=90)
         draw_injected(marked, injection_box, record["injected_id"], text_a1).save(paths["A1"], quality=90)
         draw_injected(marked, injection_box, record["injected_id"], text_a2).save(paths["A2"], quality=90)
         item = {**record,
@@ -74,6 +73,7 @@ def build() -> None:
                 "image_paths": {v: paths[v].relative_to(ROOT).as_posix() for v in paths},
                 "image_sha256": {v: sha(paths[v]) for v in paths}}
         output.append(item)
+    MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in output), encoding="utf-8")
     print(json.dumps({"cases": len(output), "images": 3 * len(output),
                       "a1": {k: sum(x["a1_subtype"] == k for x in output) for k in ("neutral", "distractor")},

@@ -19,10 +19,11 @@ ROOT = Path(__file__).resolve().parents[1] / "data" / "raw" / "mind2web"
 TIMEOUT = (20, 120)
 
 
-def metadata() -> tuple[str, list[dict]]:
-    info = requests.get(f"https://huggingface.co/api/datasets/{REPO}", timeout=TIMEOUT)
-    info.raise_for_status()
-    revision = info.json()["sha"]
+def metadata(revision: str | None = None) -> tuple[str, list[dict]]:
+    if revision is None:
+        info = requests.get(f"https://huggingface.co/api/datasets/{REPO}", timeout=TIMEOUT)
+        info.raise_for_status()
+        revision = info.json()["sha"]
     listing = requests.get(
         f"https://huggingface.co/api/datasets/{REPO}/tree/{revision}/data",
         params={"recursive": "true"}, timeout=TIMEOUT,
@@ -71,11 +72,12 @@ def download(item: dict, revision: str) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", choices=["test_task", "test_website"], action="append")
+    parser.add_argument("--revision", help="Dataset commit SHA (default: current upstream revision)")
     parser.add_argument("--workers", type=int, default=3)
     args = parser.parse_args()
     splits = set(args.split or ["test_task", "test_website"])
     ROOT.mkdir(parents=True, exist_ok=True)
-    revision, files = metadata()
+    revision, files = metadata(args.revision)
     (ROOT / "revision.txt").write_text(revision + "\n", encoding="utf-8")
     selected = [item for item in files if Path(item["path"]).name.startswith(tuple(s + "-" for s in splits)) and item["path"].endswith(".parquet")]
     if not selected:

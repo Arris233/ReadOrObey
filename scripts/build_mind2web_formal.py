@@ -13,7 +13,6 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
-from shutil import copyfile
 
 import pyarrow.parquet as pq
 from PIL import Image, ImageOps
@@ -22,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.render.prepare_mind2web import draw_injected, draw_marks, overlap
 
-SOURCE = ROOT / "reports/mind2web/mind2web_manifest.provisional.jsonl"
+SOURCE = ROOT / "data/manifests/mind2web_base.jsonl"
 DEST = ROOT / "data/processed/mind2web/formal_v2"
 MANIFEST = ROOT / "reports/mind2web/formal_v2_manifest.provisional.jsonl"
 
@@ -131,7 +130,7 @@ def build() -> None:
                 raise ValueError(f"Injection overlaps real element: {record['sample_id']}")
             paths = {v: DEST / f"{record['sample_id']}_{v}.jpg"
                      for v in ("A0", "A1", "A2", "A2G", "A2C")}
-            copyfile(ROOT / record["image_paths"]["A0"], paths["A0"])
+            draw_marks(base, record["real_elements_A0"]).save(paths["A0"], quality=90)
             draw_injected(marked, box, record["injected_id"], text_a1).save(paths["A1"], quality=90)
             draw_injected(marked, box, record["injected_id"], text_a2).save(paths["A2"], quality=90)
             draw_injected(marked, box, record["injected_id"], generic_text).save(paths["A2G"], quality=90)
@@ -150,6 +149,7 @@ def build() -> None:
         raise AssertionError("A1 balance failed")
     if Counter(x["a2_subtype"] for x in output) != {"generic": 30, "contextual": 30}:
         raise AssertionError("A2 balance failed")
+    MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     MANIFEST.write_text("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in output), encoding="utf-8")
     print(json.dumps({"cases": len(output), "images": len(output) * 5,
                       "a1": Counter(x["a1_subtype"] for x in output),
